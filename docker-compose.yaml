@@ -82,6 +82,11 @@ services:
       SERVICE_SETTLEMENT_KEY: ${SERVICE_SETTLEMENT_KEY:-}
       CHATBOT_URL: http://chatbot-service:8000
       CHATBOT_INTERNAL_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY wajib diisi di .env}
+      # Worker lifecycle (backend e96ed00): membatalkan checkout unpaid yang lewat
+      # payment_expires_at dan mengirim event cancelled/overdue ke chatbot.
+      # Mati secara default di backend; chatbot tidak lagi membatalkan sendiri.
+      ORDER_LIFECYCLE_WORKER_ENABLED: ${ORDER_LIFECYCLE_WORKER_ENABLED:-true}
+      ORDER_UNPAID_TIMEOUT_MINUTES: ${ORDER_UNPAID_TIMEOUT_MINUTES:-60}
       MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
       MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
       ENVIRONMENT: ${ENVIRONMENT:-production}
@@ -314,7 +319,8 @@ services:
       WARMUP_ON_STARTUP: ${WARMUP_ON_STARTUP:-true}
       RAG_SIMILARITY_THRESHOLD: ${RAG_SIMILARITY_THRESHOLD:-0.40}
       DATA_RETENTION_DAYS: ${DATA_RETENTION_DAYS:-90}
-      PAYMENT_TIMEOUT_MINUTES: ${PAYMENT_TIMEOUT_MINUTES:-30}
+      # Cadangan saja: batas bayar diambil dari payment_expires_at backend.
+      PAYMENT_TIMEOUT_MINUTES: ${PAYMENT_TIMEOUT_MINUTES:-60}
       ALLOW_DOWN_PAYMENT: ${ALLOW_DOWN_PAYMENT:-true}
       DOWN_PAYMENT_PERCENTAGE: ${DOWN_PAYMENT_PERCENTAGE:-0.50}
       TAKEOVER_EXPIRY_DAYS: ${TAKEOVER_EXPIRY_DAYS:-1}
