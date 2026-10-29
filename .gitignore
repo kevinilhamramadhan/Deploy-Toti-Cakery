@@ -1,8 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Repo ini SENGAJA hanya memuat dua berkas: docker-compose.yaml dan .env.server.
-# Itu saja yang dibutuhkan untuk deploy — compose menarik semua image jadi dari
-# GHCR, dan seluruh berkas pendukung (entrypoint ollama, Modelfile) sudah
-# tertanam di dalam compose sebagai `configs`.
+# Repo ini hanya memuat berkas deploy: compose, template .env, skrip operasional,
+# dan folder model/ (entrypoint ollama + Modelfile). Compose menarik semua image
+# jadi dari GHCR; berkas di model/ dipasang ke container sebagai `configs`, jadi
+# setiap Modelfile yang dirujuk compose WAJIB ada di daftar putih di bawah.
 #
 # Polanya WHITELIST: abaikan semua, lalu izinkan satu per satu. Ini disengaja.
 # Dengan daftar-hitam biasa, berkas rahasia yang baru muncul nanti (.env.bak,
@@ -31,6 +31,10 @@
 !model/Modelfile.qwen3-1.7b-v6
 !model/Modelfile.qwen3-1.7b-v6b
 !model/Modelfile.qwen3-1.7b-v7
+!model/Modelfile.qwen3-1.7b-v8
+!model/Modelfile.qwen3-1.7b-v9
+!model/Modelfile.qwen3-1.7b-v10
+!model/Modelfile.qwen3-1.7b-v12
 
 # Workflow deploy yang dijalankan runner di server produksi.
 !.github/

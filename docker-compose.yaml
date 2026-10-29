@@ -14,6 +14,10 @@ configs:
     file: ./model/Modelfile.qwen3-1.7b-v8
   ollama_modelfile_v9:
     file: ./model/Modelfile.qwen3-1.7b-v9
+  ollama_modelfile_v10:
+    file: ./model/Modelfile.qwen3-1.7b-v10
+  ollama_modelfile_v12:
+    file: ./model/Modelfile.qwen3-1.7b-v12
 
 x-logging: &logging
   driver: json-file
@@ -21,14 +25,23 @@ x-logging: &logging
     max-size: "10m"
     max-file: "3"
 
+# Nama luar (Midtrans, WhatsApp, Cloudflare, registry) ditanyakan langsung ke
+# DNS publik. Tanpa ini resolver Docker meneruskannya ke stub systemd-resolved
+# di host (127.0.0.53), yang di PC lab tersendat berkali-kali per jam: terukur
+# 7 gagal + 11 lambat dari 462 lookup, sedangkan dengan dns eksplisit 0 dari 623.
+# Nama antar-service tetap dijawab resolver Docker sendiri.
+x-dns: &dns
+  - 1.1.1.1
+  - 8.8.8.8
+
 services:
   # ── Data ──────────────────────────────────────────────────────────────────
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     labels:
       # WUD: pantau digest tag 16-alpine (rilis patch 16.x), jangan menawarkan
       # tag lain -- tanpa ini yang ditawarkan "19beta4-trixie".
-      wud.tag.include: ^16-alpine$
+      wud.tag.include: ^17-alpine$
       wud.watch.digest: "true"
     restart: unless-stopped
     logging: *logging
@@ -53,6 +66,7 @@ services:
       wud.watch: "false"
     restart: unless-stopped
     logging: *logging
+    dns: *dns
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-toti}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-toti}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY wajib diisi di .env}
@@ -87,6 +101,8 @@ services:
       # Mati secara default di backend; chatbot tidak lagi membatalkan sendiri.
       ORDER_LIFECYCLE_WORKER_ENABLED: ${ORDER_LIFECYCLE_WORKER_ENABLED:-true}
       ORDER_UNPAID_TIMEOUT_MINUTES: ${ORDER_UNPAID_TIMEOUT_MINUTES:-60}
+      ORDER_LIFECYCLE_POLL_SECONDS: ${ORDER_LIFECYCLE_POLL_SECONDS:-30}
+      EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
       MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
       MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
       ENVIRONMENT: ${ENVIRONMENT:-production}
@@ -117,11 +133,12 @@ services:
     image: ollama/ollama:latest
     restart: unless-stopped
     logging: *logging
+    dns: *dns
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
     environment:
-      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v9}
+      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v12}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding:0.6b}
-      LLM_HF_REF: ${LLM_HF_REF:-hf.co/LasagnaS/toti-qwen-1.7b-v9-gguf:Q4_K_M}
+      LLM_HF_REF: ${LLM_HF_REF:-hf.co/LasagnaS/toti-qwen-1.7b-v12-gguf:Q4_K_M}
       OLLAMA_KEEP_ALIVE: "-1"
     volumes:
       - ollama_models:/root/.ollama
@@ -144,6 +161,10 @@ services:
         target: /modelfiles/Modelfile.qwen3-1.7b-v8
       - source: ollama_modelfile_v9
         target: /modelfiles/Modelfile.qwen3-1.7b-v9
+      - source: ollama_modelfile_v10
+        target: /modelfiles/Modelfile.qwen3-1.7b-v10
+      - source: ollama_modelfile_v12
+        target: /modelfiles/Modelfile.qwen3-1.7b-v12
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 30s
@@ -171,6 +192,7 @@ services:
       wud.trigger.include: docker.local,smtp.email
     restart: unless-stopped
     logging: *logging
+    dns: *dns
     # ENTRYPOINT asli image: ["docker-entrypoint.sh"], CMD: ["npm","start"].
     # Keduanya dipanggil lagi di ujung skrip -- kalau image mengubahnya, samakan.
     entrypoint:
@@ -265,6 +287,7 @@ services:
     pull_policy: always
     restart: unless-stopped
     logging: *logging
+    dns: *dns
     labels:
       # Di-deploy runner GitHub Actions, bukan WUD -- lihat blok wud di bawah.
       wud.watch: "false"
@@ -299,7 +322,10 @@ services:
       # email sama sekali, bukan menyebut alamat karangan.
       STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}
 
-      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v9}
+      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v12}
+      # Sejak v11 intent dibaca model, bukan aturan kata kunci. Model v10 ke bawah
+      # tidak dilatih untuk itu: set false di .env kalau kembali ke versi lama.
+      INTENT_DARI_MODEL: ${INTENT_DARI_MODEL:-true}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding:0.6b}
 
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -387,6 +413,7 @@ services:
       wud.trigger.include: docker.local,smtp.email
     restart: unless-stopped
     logging: *logging
+    dns: *dns
     command: ["--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "tunnel", "run"]
     volumes:
       - cloudflared_conf:/etc/cloudflared:ro
@@ -443,6 +470,7 @@ services:
       wud.watch.digest: "true"
     restart: unless-stopped
     logging: *logging
+    dns: *dns
     environment:
       WUD_WATCHER_LOCAL_CRON: "*/20 * * * *"
       # Node mencoba tiap alamat IP hanya 250 ms (happy eyeballs); dari jaringan

@@ -9,11 +9,12 @@ Isi repositori:
 
 | Berkas | Keterangan |
 |---|---|
-| `docker-compose.yaml` | Seluruh stack, terdiri atas 9 service |
+| `docker-compose.yaml` | Seluruh stack, terdiri atas 10 service (dua di antaranya sekali jalan: `chatbot-ingest` dan `cloudflared-init`) |
 | `.env.server` | Template konfigurasi. Salin menjadi `.env` di server, lalu isi nilainya |
 | `preflight.sh` | Pemeriksaan server dan jaringan sebelum `up` |
 | `model/ollama-entrypoint.sh` | Skrip yang menyiapkan model AI ketika container dijalankan |
-| `model/Modelfile.qwen3-1.7b-v5` | Resep model: bobot, template percakapan, dan parameter |
+| `model/Modelfile.qwen3-1.7b-v*` | Resep model per versi: bobot, template percakapan, dan parameter. Produksi memakai v12 |
+| `reset-percakapan.sh`, `peran-uji.sh` | Skrip bantu uji dan demo, lihat bagian di bawah |
 
 Ketiganya, yaitu compose, `.env`, dan folder `model/`, **harus tersedia di
 server**.
@@ -26,7 +27,7 @@ Cara paling ringkas adalah langsung dari repositori ini:
 git clone https://github.com/kevinilhamramadhan/Deploy-Toti-Cakery.git ~/toticakery
 cd ~/toticakery
 cp .env.server .env && chmod 600 .env
-nano .env                 # isi 10 nilai wajib, lihat komentar di dalamnya
+nano .env                 # isi nilai wajib, lihat komentar di dalamnya
 ./preflight.sh            # periksa server dan jaringannya dulu
 docker compose up -d
 ```
@@ -41,7 +42,7 @@ benar-benar menggagalkan deploy:
 | Yang diperiksa | Gejalanya kalau dilewatkan |
 |---|---|
 | Folder `model/` lengkap | `up` gagal: `bind source path does not exist` |
-| 10 nilai wajib di `.env` terisi | container berhenti saat start, pesannya terkubur di log |
+| 11 nilai wajib di `.env` terisi | container berhenti saat start, pesannya terkubur di log |
 | DNS host bisa resolve `ghcr.io` | semua pull image gagal |
 | DNS container bisa resolve `web.whatsapp.com` | sesi WhatsApp tidak pernah tersambung |
 | `resolv.conf` punya nameserver IPv4 | `docker pull` gagal: `cannot assign requested address` |
@@ -77,7 +78,7 @@ scp -r docker-compose.yaml .env.server model/ user@server:~/toticakery/
 Setelah menyalin, pastikan foldernya ikut terbawa:
 
 ```bash
-ls model/     # harus berisi dua berkas
+ls model/     # ollama-entrypoint.sh dan Modelfile tiap versi, termasuk v12
 ```
 
 Pemeriksaan ini bukan kehati-hatian yang berlebihan. Jika folder `model/`
@@ -87,9 +88,11 @@ gagal adalah perintah `up`, dengan pesan `bind source path does not exist`.
 Tidak ada langkah manual lain sebelum `up`. Proses berikut berjalan otomatis:
 
 - image backend, frontend, dan chatbot ditarik dari GHCR;
-- **ollama** menarik model dari Hugging Face, berukuran sekitar 1,1 GB, lalu
-  membangunnya dari `model/Modelfile.qwen3-1.7b-v5`, kemudian menarik model
-  embedding berukuran sekitar 600 MB;
+- **ollama** menarik model dari Hugging Face (`LLM_HF_REF`, bawaan
+  `toti-qwen-1.7b-v12`, sekitar 1,1 GB), lalu membangunnya dari Modelfile versi
+  yang sama di `model/`, kemudian menarik model embedding berukuran sekitar
+  600 MB. Versi dipilih dari akhiran `LLM_MODEL`; Modelfile versi itu harus ada
+  di `model/`, kalau tidak ollama berhenti dengan pesan `Modelfile tidak ada`;
 - **chatbot-ingest** mengisi ChromaDB dari berkas FAQ yang tertanam di dalam
   image;
 - **cloudflared** membuka tunnel keluar menuju Cloudflare. Karena itu, tidak ada
