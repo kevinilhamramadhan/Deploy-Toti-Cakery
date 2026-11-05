@@ -318,9 +318,6 @@ services:
       OWNER_WA_NUMBERS: ${OWNER_WA_NUMBERS:-}
       STORE_NAME: ${STORE_NAME:-Toti Cakery}
       STORE_ADDRESS: ${STORE_ADDRESS:-alamat belum diisi di .env}
-      # Alamat tindak lanjut keluhan. Kosong = balasan keluhan tidak menyebut
-      # email sama sekali, bukan menyebut alamat karangan.
-      STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}
 
       LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v12}
       # Sejak v11 intent dibaca model, bukan aturan kata kunci. Model v10 ke bawah
