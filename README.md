@@ -13,7 +13,7 @@ Isi repositori:
 | `.env.server` | Template konfigurasi. Salin menjadi `.env` di server, lalu isi nilainya |
 | `preflight.sh` | Pemeriksaan server dan jaringan sebelum `up` |
 | `model/ollama-entrypoint.sh` | Skrip yang menyiapkan model AI ketika container dijalankan |
-| `model/Modelfile.qwen3-1.7b-v*` | Resep model per versi: bobot, template percakapan, dan parameter. Produksi memakai v12 |
+| `model/Modelfile.qwen3-1.7b-v*` | Resep model per versi: bobot, template percakapan, dan parameter. Produksi memakai v15 (sejak 15 Des 2026, baris Owner 2 tool) |
 | `reset-percakapan.sh`, `peran-uji.sh` | Skrip bantu uji dan demo, lihat bagian di bawah |
 
 Ketiganya, yaitu compose, `.env`, dan folder `model/`, **harus tersedia di
@@ -78,7 +78,7 @@ scp -r docker-compose.yaml .env.server model/ user@server:~/toticakery/
 Setelah menyalin, pastikan foldernya ikut terbawa:
 
 ```bash
-ls model/     # ollama-entrypoint.sh dan Modelfile tiap versi, termasuk v12
+ls model/     # ollama-entrypoint.sh dan Modelfile tiap versi, termasuk v15
 ```
 
 Pemeriksaan ini bukan kehati-hatian yang berlebihan. Jika folder `model/`
@@ -89,7 +89,7 @@ Tidak ada langkah manual lain sebelum `up`. Proses berikut berjalan otomatis:
 
 - image backend, frontend, dan chatbot ditarik dari GHCR;
 - **ollama** menarik model dari Hugging Face (`LLM_HF_REF`, bawaan
-  `toti-qwen-1.7b-v12`, sekitar 1,1 GB), lalu membangunnya dari Modelfile versi
+  `toti-qwen-1.7b-v15`, sekitar 1,1 GB), lalu membangunnya dari Modelfile versi
   yang sama di `model/`, kemudian menarik model embedding berukuran sekitar
   600 MB. Versi dipilih dari akhiran `LLM_MODEL`; Modelfile versi itu harus ada
   di `model/`, kalau tidak ollama berhenti dengan pesan `Modelfile tidak ada`;

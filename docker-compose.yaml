@@ -18,6 +18,8 @@ configs:
     file: ./model/Modelfile.qwen3-1.7b-v10
   ollama_modelfile_v12:
     file: ./model/Modelfile.qwen3-1.7b-v12
+  ollama_modelfile_v15:
+    file: ./model/Modelfile.qwen3-1.7b-v15
 
 x-logging: &logging
   driver: json-file
@@ -127,6 +129,11 @@ services:
     logging: *logging
     depends_on:
       - backend
+    volumes:
+      # SEO: robots.txt dan sitemap.xml disajikan Nginx sebagai berkas statis
+      # (try_files $uri). sitemap.xml dibuat ulang tiap hari oleh seo/buat-sitemap.py.
+      - ./seo/robots.txt:/usr/share/nginx/html/robots.txt:ro
+      - ./seo/sitemap.xml:/usr/share/nginx/html/sitemap.xml:ro
 
   # ── LLM lokal ─────────────────────────────────────────────────────────────
   ollama:
@@ -136,10 +143,11 @@ services:
     dns: *dns
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
     environment:
-      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v12}
+      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v15}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding:0.6b}
-      LLM_HF_REF: ${LLM_HF_REF:-hf.co/LasagnaS/toti-qwen-1.7b-v12-gguf:Q4_K_M}
+      LLM_HF_REF: ${LLM_HF_REF:-hf.co/LasagnaS/toti-qwen-1.7b-v15-gguf:Q4_K_M}
       OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "4"
     volumes:
       - ollama_models:/root/.ollama
     configs:
@@ -165,6 +173,8 @@ services:
         target: /modelfiles/Modelfile.qwen3-1.7b-v10
       - source: ollama_modelfile_v12
         target: /modelfiles/Modelfile.qwen3-1.7b-v12
+      - source: ollama_modelfile_v15
+        target: /modelfiles/Modelfile.qwen3-1.7b-v15
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 30s
@@ -318,7 +328,7 @@ services:
       OWNER_WA_NUMBERS: ${OWNER_WA_NUMBERS:-}
       STORE_NAME: ${STORE_NAME:-Toti Cakery}
 
-      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v12}
+      LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v15}
       # Sejak v11 intent dibaca model, bukan aturan kata kunci. Model v10 ke bawah
       # tidak dilatih untuk itu: set false di .env kalau kembali ke versi lama.
       INTENT_DARI_MODEL: ${INTENT_DARI_MODEL:-true}

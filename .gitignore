@@ -35,6 +35,7 @@
 !model/Modelfile.qwen3-1.7b-v9
 !model/Modelfile.qwen3-1.7b-v10
 !model/Modelfile.qwen3-1.7b-v12
+!model/Modelfile.qwen3-1.7b-v15
 
 # Workflow deploy yang dijalankan runner di server produksi.
 !.github/
