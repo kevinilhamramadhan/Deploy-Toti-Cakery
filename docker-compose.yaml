@@ -145,7 +145,7 @@ services:
     environment:
       LLM_MODEL: ${LLM_MODEL:-toti-qwen-1.7b-v15}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen3-embedding:0.6b}
-      LLM_HF_REF: ${LLM_HF_REF:-hf.co/LasagnaS/toti-qwen-1.7b-v15-gguf:Q4_K_M}
+      LLM_HF_REF: ${LLM_HF_REF:-hf.co/LasagnaS/toti-qwen-1.7b-toti-gguf:Q4_K_M}
       OLLAMA_KEEP_ALIVE: "-1"
       OLLAMA_NUM_PARALLEL: "4"
     volumes:
